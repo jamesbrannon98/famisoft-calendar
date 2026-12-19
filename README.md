@@ -1,6 +1,6 @@
 # famisoft-calendar
 
-A family calendar for the home network.
+A family calendar for your home network.
 
 ## Requirements
 
