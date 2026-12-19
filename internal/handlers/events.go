@@ -1,11 +1,8 @@
 package handlers
 
 import (
-	"encoding/json"
 	"errors"
 	"fmt"
-	"io"
-	"mime"
 	"net/http"
 	"strconv"
 	"strings"
@@ -48,7 +45,7 @@ func (s *server) createEvent(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	e, err := s.repository.CreateEvent(r.Context(), f)
+	e, err := s.repository.CreateEvent(r.Context(), f, currentUser(r).ID)
 	if err != nil {
 		s.repositoryError(w, err)
 		return
@@ -67,7 +64,7 @@ func (s *server) updateEvent(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	e, err := s.repository.UpdateEvent(r.Context(), id, f)
+	e, err := s.repository.UpdateEvent(r.Context(), id, f, currentUser(r).ID)
 	if err != nil {
 		s.repositoryError(w, err)
 		return
@@ -89,28 +86,10 @@ func (s *server) deleteEvent(w http.ResponseWriter, r *http.Request) {
 }
 
 func readEvent(w http.ResponseWriter, r *http.Request) (repository.EventFields, bool) {
-	mediaType, _, _ := mime.ParseMediaType(r.Header.Get("Content-Type"))
-	if mediaType != "application/json" {
-		writeError(w, http.StatusUnsupportedMediaType, "Content-Type must be application/json")
-		return repository.EventFields{}, false
-	}
-
-	dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxBodyBytes))
 	var f repository.EventFields
-	err := dec.Decode(&f)
-	if err == nil && dec.Decode(&struct{}{}) != io.EOF {
-		err = errors.New("body must hold a single JSON object")
+	if !decodeJSON(w, r, &f, maxBodyBytes) {
+		return f, false
 	}
-	if err != nil {
-		var tooBig *http.MaxBytesError
-		if errors.As(err, &tooBig) {
-			writeError(w, http.StatusRequestEntityTooLarge, "request body too large")
-		} else {
-			writeError(w, http.StatusBadRequest, "invalid JSON: "+err.Error())
-		}
-		return repository.EventFields{}, false
-	}
-
 	f.Title = strings.TrimSpace(f.Title)
 	f.Location = strings.TrimSpace(f.Location)
 	return f, true

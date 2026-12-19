@@ -27,6 +27,8 @@ type EventFields struct {
 type Event struct {
 	ID int64 `json:"id"`
 	EventFields
+	CreatedBy string `json:"createdBy,omitempty"` // usernames; empty once the user is removed
+	UpdatedBy string `json:"updatedBy,omitempty"`
 	CreatedAt string `json:"createdAt"`
 	UpdatedAt string `json:"updatedAt"`
 }
@@ -35,14 +37,18 @@ type Range struct {
 	StartAt, EndAt string
 }
 
-const eventColumns = `id, title, all_day, start_at, end_at,
-	time_zone, location, notes, created_at, updated_at`
+const selectEvents = `SELECT e.id, e.title, e.all_day, e.start_at, e.end_at,
+	e.time_zone, e.location, e.notes, coalesce(c.username, ''), coalesce(u.username, ''),
+	e.created_at, e.updated_at
+	FROM events e
+	LEFT JOIN users c ON c.id = e.created_by
+	LEFT JOIN users u ON u.id = e.updated_by`
 
 func (repository *Repository) ListEvents(ctx context.Context, r Range) ([]Event, error) {
 	rows, err := repository.Db.QueryContext(ctx, `
-		SELECT `+eventColumns+` FROM events
-		WHERE start_at < ? AND end_at > ?
-		ORDER BY start_at, id`,
+		`+selectEvents+`
+		WHERE e.start_at < ? AND e.end_at > ?
+		ORDER BY e.start_at, e.id`,
 		r.EndAt, r.StartAt)
 	if err != nil {
 		return nil, fmt.Errorf("list events: %w", err)
@@ -64,7 +70,7 @@ func (repository *Repository) ListEvents(ctx context.Context, r Range) ([]Event,
 }
 
 func (repository *Repository) GetEvent(ctx context.Context, id int64) (Event, error) {
-	e, err := scanEvent(repository.Db.QueryRowContext(ctx, `SELECT `+eventColumns+` FROM events WHERE id = ?`, id))
+	e, err := scanEvent(repository.Db.QueryRowContext(ctx, selectEvents+` WHERE e.id = ?`, id))
 	if errors.Is(err, sql.ErrNoRows) {
 		return Event{}, ErrNotFound
 	}
@@ -74,36 +80,38 @@ func (repository *Repository) GetEvent(ctx context.Context, id int64) (Event, er
 	return e, nil
 }
 
-func (repository *Repository) CreateEvent(ctx context.Context, f EventFields) (Event, error) {
+func (repository *Repository) CreateEvent(ctx context.Context, f EventFields, userID int64) (Event, error) {
 	now := repository.timestamp()
-	e, err := scanEvent(repository.Db.QueryRowContext(ctx, `
+	var id int64
+	err := repository.Db.QueryRowContext(ctx, `
 		INSERT INTO events (title, all_day, start_at, end_at,
-			time_zone, location, notes, created_at, updated_at)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-		RETURNING `+eventColumns,
+			time_zone, location, notes, created_by, updated_by, created_at, updated_at)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+		RETURNING id`,
 		f.Title, f.AllDay, f.StartAt, f.EndAt,
-		f.TimeZone, f.Location, f.Notes, now, now))
+		f.TimeZone, f.Location, f.Notes, userID, userID, now, now).Scan(&id)
 	if err != nil {
 		return Event{}, fmt.Errorf("create event: %w", err)
 	}
-	return e, nil
+	return repository.GetEvent(ctx, id)
 }
 
-func (repository *Repository) UpdateEvent(ctx context.Context, id int64, f EventFields) (Event, error) {
-	e, err := scanEvent(repository.Db.QueryRowContext(ctx, `
+func (repository *Repository) UpdateEvent(ctx context.Context, id int64, f EventFields, userID int64) (Event, error) {
+	res, err := repository.Db.ExecContext(ctx, `
 		UPDATE events SET title = ?, all_day = ?, start_at = ?, end_at = ?,
-			time_zone = ?, location = ?, notes = ?, updated_at = ?
-		WHERE id = ?
-		RETURNING `+eventColumns,
+			time_zone = ?, location = ?, notes = ?, updated_by = ?, updated_at = ?
+		WHERE id = ?`,
 		f.Title, f.AllDay, f.StartAt, f.EndAt,
-		f.TimeZone, f.Location, f.Notes, repository.timestamp(), id))
-	if errors.Is(err, sql.ErrNoRows) {
-		return Event{}, ErrNotFound
-	}
+		f.TimeZone, f.Location, f.Notes, userID, repository.timestamp(), id)
 	if err != nil {
 		return Event{}, fmt.Errorf("update event %d: %w", id, err)
 	}
-	return e, nil
+	if n, err := res.RowsAffected(); err != nil {
+		return Event{}, fmt.Errorf("update event %d: %w", id, err)
+	} else if n == 0 {
+		return Event{}, ErrNotFound
+	}
+	return repository.GetEvent(ctx, id)
 }
 
 func (repository *Repository) DeleteEvent(ctx context.Context, id int64) error {
@@ -128,6 +136,6 @@ type scanner interface {
 func scanEvent(s scanner) (Event, error) {
 	var e Event
 	err := s.Scan(&e.ID, &e.Title, &e.AllDay, &e.StartAt, &e.EndAt,
-		&e.TimeZone, &e.Location, &e.Notes, &e.CreatedAt, &e.UpdatedAt)
+		&e.TimeZone, &e.Location, &e.Notes, &e.CreatedBy, &e.UpdatedBy, &e.CreatedAt, &e.UpdatedAt)
 	return e, err
 }

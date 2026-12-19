@@ -2,11 +2,16 @@ package handlers
 
 import (
 	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
 	"io/fs"
 	"log/slog"
+	"mime"
 	"net/http"
 	"strings"
 
+	"famisoft-calendar/internal/auth"
 	"famisoft-calendar/internal/health"
 	"famisoft-calendar/internal/repository"
 )
@@ -14,19 +19,55 @@ import (
 type server struct {
 	repository repository.RepositoryInterface
 	log        *slog.Logger
+	limiter    *auth.Limiter
+	dummyHash  string
 }
 
-func New(repository repository.RepositoryInterface, ui fs.FS, log *slog.Logger) http.Handler {
-	s := &server{repository: repository, log: log}
+func New(repository repository.RepositoryInterface, ui fs.FS, log *slog.Logger) (http.Handler, error) {
+	dummyHash, err := auth.DummyHash()
+	if err != nil {
+		return nil, fmt.Errorf("prepare sign-in: %w", err)
+	}
+	s := &server{repository: repository, log: log, limiter: auth.NewLimiter(), dummyHash: dummyHash}
+
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /api/health", health.Handler(repository, log))
-	mux.HandleFunc("GET /api/events", s.listEvents)
-	mux.HandleFunc("POST /api/events", s.createEvent)
-	mux.HandleFunc("GET /api/events/{id}", s.getEvent)
-	mux.HandleFunc("PUT /api/events/{id}", s.updateEvent)
-	mux.HandleFunc("DELETE /api/events/{id}", s.deleteEvent)
+	mux.HandleFunc("POST /api/login", s.login)
+	mux.HandleFunc("POST /api/logout", s.logout)
+	mux.HandleFunc("POST /api/signup", s.signup)
+	mux.HandleFunc("GET /api/family-code", s.requireAdmin(s.getFamilyCode))
+	mux.HandleFunc("POST /api/family-code", s.requireAdmin(s.newFamilyCode))
+	mux.HandleFunc("DELETE /api/family-code", s.requireAdmin(s.deleteFamilyCode))
+	mux.HandleFunc("GET /api/me", s.requireUser(s.me))
+	mux.HandleFunc("GET /api/events", s.requireUser(s.listEvents))
+	mux.HandleFunc("POST /api/events", s.requireUser(s.createEvent))
+	mux.HandleFunc("GET /api/events/{id}", s.requireUser(s.getEvent))
+	mux.HandleFunc("PUT /api/events/{id}", s.requireUser(s.updateEvent))
+	mux.HandleFunc("DELETE /api/events/{id}", s.requireUser(s.deleteEvent))
 	mux.Handle("/", fallback(newStaticHandler(ui, log)))
-	return mux
+
+	crossOrigin := http.NewCrossOriginProtection()
+	return securityHeaders(crossOrigin.Handler(mux)), nil
+}
+
+const contentSecurityPolicy = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; " +
+	"img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; " +
+	"form-action 'self'; frame-ancestors 'none'"
+
+func securityHeaders(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		h := w.Header()
+		h.Set("Content-Security-Policy", contentSecurityPolicy)
+		h.Set("Strict-Transport-Security", "max-age=31536000")
+		h.Set("X-Content-Type-Options", "nosniff")
+		h.Set("Referrer-Policy", "no-referrer")
+		h.Set("X-Frame-Options", "DENY")
+		h.Set("Cross-Origin-Opener-Policy", "same-origin")
+		if strings.HasPrefix(r.URL.Path, "/api/") {
+			h.Set("Cache-Control", "no-store")
+		}
+		next.ServeHTTP(w, r)
+	})
 }
 
 func fallback(static http.Handler) http.Handler {
@@ -41,6 +82,29 @@ func fallback(static http.Handler) http.Handler {
 		}
 		static.ServeHTTP(w, r)
 	})
+}
+
+func decodeJSON(w http.ResponseWriter, r *http.Request, v any, limit int64) bool {
+	mediaType, _, _ := mime.ParseMediaType(r.Header.Get("Content-Type"))
+	if mediaType != "application/json" {
+		writeError(w, http.StatusUnsupportedMediaType, "Content-Type must be application/json")
+		return false
+	}
+	dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, limit))
+	err := dec.Decode(v)
+	if err == nil && dec.Decode(&struct{}{}) != io.EOF {
+		err = errors.New("body must hold a single JSON object")
+	}
+	if err != nil {
+		var tooBig *http.MaxBytesError
+		if errors.As(err, &tooBig) {
+			writeError(w, http.StatusRequestEntityTooLarge, "request body too large")
+		} else {
+			writeError(w, http.StatusBadRequest, "invalid JSON: "+err.Error())
+		}
+		return false
+	}
+	return true
 }
 
 func writeJSON(w http.ResponseWriter, status int, body any) {

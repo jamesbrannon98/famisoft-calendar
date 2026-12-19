@@ -1,5 +1,5 @@
 import { useState, type FormEvent, type ReactNode } from "react";
-import { AlignLeft, MapPin, Pencil, Trash2, X } from "lucide-react";
+import { AlignLeft, MapPin, Pencil, Trash2, UserRound, X } from "lucide-react";
 import {
   createEvent,
   deleteEvent,
@@ -192,6 +192,18 @@ export function EventDetailsPopover({
           <>
             <AlignLeft className="mt-0.5 size-4 text-muted-foreground" aria-label="Notes" />
             <div className="text-sm break-words whitespace-pre-wrap">{event.notes}</div>
+          </>
+        )}
+
+        {event.createdBy && (
+          <>
+            <UserRound className="mt-0.5 size-4 text-muted-foreground" aria-hidden="true" />
+            <div className="text-sm text-muted-foreground">
+              Added by {event.createdBy}
+              {event.updatedBy && event.updatedBy !== event.createdBy && (
+                <>, last changed by {event.updatedBy}</>
+              )}
+            </div>
           </>
         )}
       </div>

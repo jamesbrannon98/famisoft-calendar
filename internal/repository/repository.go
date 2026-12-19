@@ -6,6 +6,7 @@ import (
 	_ "embed"
 	"fmt"
 	"net/url"
+	"os"
 	"time"
 
 	_ "modernc.org/sqlite" // pure-Go SQLite driver: no C compiler needed, cross-compiles to the Pi
@@ -25,9 +26,26 @@ type Repository struct {
 type RepositoryInterface interface {
 	ListEvents(ctx context.Context, r Range) ([]Event, error)
 	GetEvent(ctx context.Context, id int64) (Event, error)
-	CreateEvent(ctx context.Context, f EventFields) (Event, error)
-	UpdateEvent(ctx context.Context, id int64, f EventFields) (Event, error)
+	CreateEvent(ctx context.Context, f EventFields, userID int64) (Event, error)
+	UpdateEvent(ctx context.Context, id int64, f EventFields, userID int64) (Event, error)
 	DeleteEvent(ctx context.Context, id int64) error
+
+	CreateUser(ctx context.Context, username, passwordHash string, isAdmin bool) (User, error)
+	GetUserByUsername(ctx context.Context, username string) (User, string, error)
+	CountUsers(ctx context.Context) (int, error)
+	ListUsers(ctx context.Context) ([]User, error)
+	SetPasswordHash(ctx context.Context, userID int64, hash string, signOut bool) error
+	DeleteUser(ctx context.Context, userID int64) error
+
+	CreateSession(ctx context.Context, tokenHash string, userID int64) (time.Time, error)
+	GetSession(ctx context.Context, tokenHash string) (User, time.Time, error)
+	RenewSession(ctx context.Context, tokenHash string) (time.Time, error)
+	DeleteSession(ctx context.Context, tokenHash string) error
+
+	GetFamilyCode(ctx context.Context) (hash, createdAt string, err error)
+	SetFamilyCode(ctx context.Context, hash string) (createdAt string, err error)
+	DeleteFamilyCode(ctx context.Context) error
+
 	SchemaVersion(ctx context.Context) (int, error)
 	CloseConnection() error
 }
@@ -50,6 +68,11 @@ func NewRepository(service *service.Service) (*Repository, error) {
 	if err := repository.init(context.Background(), path); err != nil {
 		db.Close()
 		return nil, err
+	}
+
+	if err := os.Chmod(path, 0o600); err != nil {
+		db.Close()
+		return nil, fmt.Errorf("restrict database permissions: %w", err)
 	}
 	return repository, nil
 }

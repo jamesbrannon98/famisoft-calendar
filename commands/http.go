@@ -1,6 +1,9 @@
 package commands
 
 import (
+	"errors"
+	"io"
+
 	"github.com/spf13/cobra"
 
 	"famisoft-calendar/internal/handlers"
@@ -28,6 +31,18 @@ func startHTTPServer(command *cobra.Command, service *service.Service) error {
 		return err
 	}
 	defer resources.Close()
+
+	users, err := resources.Repository.CountUsers(command.Context())
+	if err != nil {
+		return err
+	}
+	if users == 0 {
+		if err := createAdmin(command, resources.Repository); errors.Is(err, io.EOF) {
+			return errors.New("there are no accounts yet: run `famisoft-calendar http` once in a terminal to create the admin's account")
+		} else if err != nil {
+			return err
+		}
+	}
 
 	return handlers.StartRouter(command.Context(), service, resources)
 }

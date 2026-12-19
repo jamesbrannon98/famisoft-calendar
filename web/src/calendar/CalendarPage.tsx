@@ -20,7 +20,14 @@ import "@fullcalendar/react/skeleton.css";
 import "@fullcalendar/react/themes/monarch/theme.css";
 import "@fullcalendar/react/themes/monarch/palettes/blue.css";
 import "./calendar.css";
-import { errorMessage, fieldsOf, listEvents, updateEvent, type CalendarEvent } from "@/api/client";
+import {
+  errorMessage,
+  fieldsOf,
+  listEvents,
+  updateEvent,
+  type CalendarEvent,
+  type User,
+} from "@/api/client";
 import { SegmentedControl, type SegmentedOption } from "@/components/SegmentedControl";
 import { Button } from "@/components/ui/button";
 import { defaultEventColor } from "@/lib/colors";
@@ -33,6 +40,7 @@ import {
   utcToDate,
   type EventTimes,
 } from "@/lib/times";
+import { UserMenu } from "@/app/UserMenu";
 import { useColorScheme } from "@/lib/useColorScheme";
 import { type Anchor, elementAnchor, pointAnchor, untitled } from "./anchors";
 import { EventDetailsPopover, QuickCreatePopover } from "./CalendarPopovers";
@@ -94,7 +102,13 @@ type Popup =
 
 type Problem = { kind: "load" | "save"; message: string };
 
-export default function CalendarPage() {
+interface CalendarPageProps {
+  user: User;
+  onSignOut: () => void;
+  onFamilyCode: () => void;
+}
+
+export default function CalendarPage({ user, onSignOut, onFamilyCode }: CalendarPageProps) {
   const [initial] = useState(readAddress);
   const controller = useCalendarController();
   const calendarRef = useRef<CalendarRef>(null);
@@ -194,7 +208,7 @@ export default function CalendarPage() {
   return (
     <div className="flex h-full">
       <aside className="hidden w-60 shrink-0 flex-col gap-6 border-r p-4 md:flex">
-        <Button size="lg" className="h-11 w-fit rounded-xl px-4 text-sm" onClick={newEvent}>
+        <Button size="lg" className="h-11 w-fit rounded-xl pr-4 pl-3 text-sm" onClick={newEvent}>
           <Plus className="size-5" />
           New event
         </Button>
@@ -239,6 +253,12 @@ export default function CalendarPage() {
             <Plus />
             <span className="hidden sm:inline">New event</span>
           </Button>
+          <UserMenu
+            user={user}
+            onFamilyCode={onFamilyCode}
+            onSignOut={onSignOut}
+            className="rounded-full md:hidden"
+          />
         </header>
 
         {problem && (

@@ -31,11 +31,12 @@ func Execute() {
 func newRootCommand(svc *service.Service) *cobra.Command {
 	rootCommand := &cobra.Command{
 		Use:          svc.Name,
-		Short:        "A family calendar for the home network",
+		Short:        "A family calendar for the family's own devices",
 		SilenceUsage: true,
 	}
 
 	rootCommand.AddCommand(NewHTTPCommand(svc))
+	rootCommand.AddCommand(NewUserCommand(svc))
 
 	return rootCommand
 }

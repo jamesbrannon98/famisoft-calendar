@@ -33,8 +33,12 @@ func StartRouter(ctx context.Context, service *service.Service, resources *resou
 	ongoingCtx, stopOngoing := context.WithCancel(context.WithoutCancel(ctx))
 	defer stopOngoing()
 
+	handler, err := New(resources.Repository, web.Dist(), service.Logger)
+	if err != nil {
+		return err
+	}
 	server := &http.Server{
-		Handler:           New(resources.Repository, web.Dist(), service.Logger),
+		Handler:           handler,
 		BaseContext:       func(net.Listener) context.Context { return ongoingCtx },
 		ErrorLog:          slog.NewLogLogger(service.Logger.Handler(), slog.LevelWarn),
 		ReadHeaderTimeout: 5 * time.Second,
