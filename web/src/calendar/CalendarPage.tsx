@@ -76,9 +76,6 @@ function renderEventContent(info: EventDisplayInfo) {
   );
 }
 
-const CLICK_EVENT_MINUTES = 60;
-const CLICK_TOLERANCE_PX = 5;
-
 function toEventInput(event: CalendarEvent): EventInput {
   return {
     id: String(event.id),
@@ -140,28 +137,10 @@ export default function CalendarPage() {
     setDialogTarget(target);
     setDialogOpen(true);
   }
-
-  const pressStart = useRef<{ x: number; y: number } | null>(null);
-
+  
   function handleSelect(info: DateSelectInfo) {
     const { jsEvent } = info;
-    const press = pressStart.current;
-    const clicked =
-      !!jsEvent &&
-      !!press &&
-      Math.hypot(jsEvent.clientX - press.x, jsEvent.clientY - press.y) < CLICK_TOLERANCE_PX;
-
-    let end = info.end;
-    if (clicked && !info.allDay) {
-      end = new Date(info.start.getTime() + CLICK_EVENT_MINUTES * 60_000);
-      if (end.getTime() !== info.end.getTime()) {
-        pressStart.current = null;
-        calendarRef.current?.getApi().select({ start: info.start, end, allDay: false });
-        return;
-      }
-    }
-
-    const times = timesFromRange(info.start, end, info.allDay);
+    const times = timesFromRange(info.start, info.end, info.allDay);
     if (isNarrowScreen()) {
       openDialog({ kind: "new", title: "", times });
       return;
@@ -252,10 +231,7 @@ export default function CalendarPage() {
         </div>
       )}
 
-      <div
-        className="min-h-0 flex-1"
-        onPointerDownCapture={(e) => (pressStart.current = { x: e.clientX, y: e.clientY })}
-      >
+      <div className="min-h-0 flex-1">
         <FullCalendar
           ref={calendarRef}
           controller={controller}
