@@ -20,13 +20,7 @@ import "@fullcalendar/react/skeleton.css";
 import "@fullcalendar/react/themes/monarch/theme.css";
 import "@fullcalendar/react/themes/monarch/palettes/blue.css";
 import "./calendar.css";
-import {
-  errorMessage,
-  fieldsOf,
-  listEvents,
-  updateEvent,
-  type CalendarEvent,
-} from "@/api/client";
+import { errorMessage, fieldsOf, listEvents, updateEvent, type CalendarEvent } from "@/api/client";
 import { SegmentedControl, type SegmentedOption } from "@/components/SegmentedControl";
 import { Button } from "@/components/ui/button";
 import { defaultEventColor } from "@/lib/colors";
@@ -43,6 +37,7 @@ import { useColorScheme } from "@/lib/useColorScheme";
 import { type Anchor, elementAnchor, pointAnchor, untitled } from "./anchors";
 import { EventDetailsPopover, QuickCreatePopover } from "./CalendarPopovers";
 import { EventDialog, type EventDialogTarget } from "./EventDialog";
+import { MiniMonth } from "./MiniMonth";
 import {
   calendarViews,
   readAddress,
@@ -105,7 +100,13 @@ export default function CalendarPage() {
   const calendarRef = useRef<CalendarRef>(null);
   const colorScheme = useColorScheme();
 
-  const [shown, setShown] = useState({ view: initial.view, date: initial.date, title: "" });
+  const [shown, setShown] = useState({
+    view: initial.view,
+    date: initial.date,
+    title: "",
+    visibleStart: initial.date,
+    visibleEnd: initial.date,
+  });
   const [popup, setPopup] = useState<Popup | null>(null);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [dialogTarget, setDialogTarget] = useState<EventDialogTarget>();
@@ -123,7 +124,13 @@ export default function CalendarPage() {
     const view = viewFromCalendar(info.view.type);
     const current = controller.getDate();
     const date = toPlainDate(current ?? info.view.currentStart);
-    setShown({ view, date, title: info.view.title });
+    setShown({
+      view,
+      date,
+      title: info.view.title,
+      visibleStart: toPlainDate(info.view.currentStart),
+      visibleEnd: toPlainDate(info.view.currentEnd),
+    });
     writeAddress(view, date);
   }
 
@@ -137,7 +144,7 @@ export default function CalendarPage() {
     setDialogTarget(target);
     setDialogOpen(true);
   }
-  
+
   function handleSelect(info: DateSelectInfo) {
     const { jsEvent } = info;
     const times = timesFromRange(info.start, info.end, info.allDay);
@@ -175,92 +182,122 @@ export default function CalendarPage() {
       refetch();
     } catch (err) {
       info.revert();
-      setProblem({ kind: "save", message: `Couldn't move the event: ${errorMessage(err)}` });
+      setProblem({
+        kind: "save",
+        message: `Couldn't move the event: ${errorMessage(err)}`,
+      });
     }
   }
 
+  const newEvent = () => openDialog({ kind: "new", title: "", times: defaultTimes(shown.date) });
+
   return (
-    <div className="flex h-full flex-col">
-      <header className="flex flex-wrap items-center gap-2 border-b px-3 py-2 sm:px-4 sm:py-3">
-        <Button variant="outline" onClick={() => controller.today()}>
-          Today
+    <div className="flex h-full">
+      <aside className="hidden w-60 shrink-0 flex-col gap-6 border-r p-4 md:flex">
+        <Button size="lg" className="h-11 w-fit rounded-xl px-4 text-sm" onClick={newEvent}>
+          <Plus className="size-5" />
+          New event
         </Button>
-        <Button variant="ghost" size="icon" aria-label="Previous" onClick={() => controller.prev()}>
-          <ChevronLeft />
-        </Button>
-        <Button variant="ghost" size="icon" aria-label="Next" onClick={() => controller.next()}>
-          <ChevronRight />
-        </Button>
-        <h1
-          className="mr-auto ml-1 min-w-0 flex-1 truncate text-base font-medium sm:text-xl"
-          aria-live="polite"
-        >
-          {shown.title}
-        </h1>
-        <SegmentedControl
-          label="Calendar view"
-          options={viewOptions}
-          value={shown.view}
-          onChange={(view) => controller.changeView(calendarViews[view])}
-          className="order-last w-full sm:order-none sm:w-auto"
+        <MiniMonth
+          date={shown.date}
+          visibleStart={shown.visibleStart}
+          visibleEnd={shown.visibleEnd}
+          onSelect={(date) => controller.gotoDate(date)}
         />
-        <Button
-          aria-label="New event"
-          onClick={() => openDialog({ kind: "new", title: "", times: defaultTimes(shown.date) })}
-        >
-          <Plus />
-          <span className="hidden sm:inline">New event</span>
-        </Button>
-      </header>
+      </aside>
 
-      {problem && (
-        <div
-          role="alert"
-          className="flex items-center gap-2 border-b bg-destructive/10 px-4 py-2 text-sm text-destructive"
-        >
-          <span className="mr-auto">{problem.message}</span>
-          {problem.kind === "load" && (
-            <Button variant="ghost" size="sm" onClick={refetch}>
-              <RotateCw />
-              Retry
-            </Button>
-          )}
-          <Button variant="ghost" size="icon-sm" aria-label="Dismiss" onClick={() => setProblem(null)}>
-            <X />
+      <div className="flex min-w-0 flex-1 flex-col">
+        <header className="flex flex-wrap items-center gap-2 border-b px-3 py-2 sm:px-4 sm:py-3">
+          <Button variant="outline" onClick={() => controller.today()}>
+            Today
           </Button>
-        </div>
-      )}
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label="Previous"
+            onClick={() => controller.prev()}
+          >
+            <ChevronLeft />
+          </Button>
+          <Button variant="ghost" size="icon" aria-label="Next" onClick={() => controller.next()}>
+            <ChevronRight />
+          </Button>
+          <h1
+            className="mr-auto ml-1 min-w-0 flex-1 truncate text-base font-medium sm:text-xl"
+            aria-live="polite"
+          >
+            {shown.title}
+          </h1>
+          <SegmentedControl
+            label="Calendar view"
+            options={viewOptions}
+            value={shown.view}
+            onChange={(view) => controller.changeView(calendarViews[view])}
+            className="order-last w-full sm:order-none sm:w-auto"
+          />
+          <Button aria-label="New event" className="md:hidden" onClick={newEvent}>
+            <Plus />
+            <span className="hidden sm:inline">New event</span>
+          </Button>
+        </header>
 
-      <div className="min-h-0 flex-1">
-        <FullCalendar
-          ref={calendarRef}
-          controller={controller}
-          plugins={plugins}
-          views={customViews}
-          initialView={calendarViews[initial.view]}
-          initialDate={initial.date}
-          height="100%"
-          borderless
-          colorScheme={colorScheme}
-          nowIndicator
-          navLinks
-          dayMaxEvents
-          scrollTime="06:30:00"
-          selectable
-          selectMirror
-          editable
-          longPressDelay={350}
-          events={fetchEvents}
-          eventContent={renderEventContent}
-          eventSourceFailure={(err: unknown) =>
-            setProblem({ kind: "load", message: `Couldn't load events: ${errorMessage(err)}` })
-          }
-          datesSet={handleDatesSet}
-          select={handleSelect}
-          eventClick={handleEventClick}
-          eventDrop={handleEventChange}
-          eventResize={handleEventChange}
-        />
+        {problem && (
+          <div
+            role="alert"
+            className="flex items-center gap-2 border-b bg-destructive/10 px-4 py-2 text-sm text-destructive"
+          >
+            <span className="mr-auto">{problem.message}</span>
+            {problem.kind === "load" && (
+              <Button variant="ghost" size="sm" onClick={refetch}>
+                <RotateCw />
+                Retry
+              </Button>
+            )}
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              aria-label="Dismiss"
+              onClick={() => setProblem(null)}
+            >
+              <X />
+            </Button>
+          </div>
+        )}
+
+        <div className="min-h-0 flex-1">
+          <FullCalendar
+            ref={calendarRef}
+            controller={controller}
+            plugins={plugins}
+            views={customViews}
+            initialView={calendarViews[initial.view]}
+            initialDate={initial.date}
+            height="100%"
+            borderless
+            colorScheme={colorScheme}
+            nowIndicator
+            navLinks
+            dayMaxEvents
+            scrollTime="06:30:00"
+            selectable
+            selectMirror
+            editable
+            longPressDelay={350}
+            events={fetchEvents}
+            eventContent={renderEventContent}
+            eventSourceFailure={(err: unknown) =>
+              setProblem({
+                kind: "load",
+                message: `Couldn't load events: ${errorMessage(err)}`,
+              })
+            }
+            datesSet={handleDatesSet}
+            select={handleSelect}
+            eventClick={handleEventClick}
+            eventDrop={handleEventChange}
+            eventResize={handleEventChange}
+          />
+        </div>
       </div>
 
       {popup?.kind === "create" && (
