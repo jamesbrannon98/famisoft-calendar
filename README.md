@@ -1,6 +1,6 @@
 # famisoft-calendar
 
-A family calendar for the family's own devices, reached over Tailscale. Everyone signs in with their own account.
+A family calendar for your family's own devices, reached over Tailscale. Everyone signs in with their own account.
 
 ## Requirements
 
