@@ -1,6 +1,6 @@
 # famisoft-calendar
 
-A family calendar for the home network. It's one Go server that stores events in a SQLite file and also serves the web app. It's built to run on a Raspberry Pi. Design and roadmap are in `docs/PLAN.md`.
+A family calendar for the home network.
 
 ## Requirements
 
