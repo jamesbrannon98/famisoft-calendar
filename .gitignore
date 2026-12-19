@@ -1,0 +1,20 @@
+# Build output
+/bin/
+
+# Built web app (embedded at build time); .gitkeep lets the server compile before the first build
+/web/dist/*
+!/web/dist/.gitkeep
+
+# Dependencies
+node_modules/
+
+# Local databases and backups
+*.db
+*.db-shm
+*.db-wal
+
+# Editors and OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

@@ -1,0 +1,36 @@
+:root:root,
+[data-color-scheme][data-color-scheme] {
+  --fc-monarch-primary: var(--primary);
+  --fc-monarch-primary-foreground: var(--primary-foreground);
+  --fc-monarch-primary-over: color-mix(in oklab, var(--primary) 90%, var(--background));
+  --fc-monarch-primary-down: color-mix(in oklab, var(--primary) 80%, var(--background));
+
+  --fc-monarch-secondary: var(--secondary);
+  --fc-monarch-secondary-foreground: var(--secondary-foreground);
+  --fc-monarch-secondary-over: color-mix(in oklab, var(--secondary) 90%, var(--foreground));
+  --fc-monarch-secondary-down: color-mix(in oklab, var(--secondary) 80%, var(--foreground));
+
+  /* Tertiary marks today's date. */
+  --fc-monarch-tertiary: var(--primary);
+  --fc-monarch-tertiary-foreground: var(--primary-foreground);
+  --fc-monarch-tertiary-over: color-mix(in oklab, var(--primary) 90%, var(--background));
+  --fc-monarch-tertiary-down: color-mix(in oklab, var(--primary) 80%, var(--background));
+
+  --fc-monarch-event: #3b82f6;
+  --fc-monarch-event-contrast: #ffffff;
+  --fc-monarch-highlight: color-mix(in oklab, #3b82f6 12%, transparent);
+  --fc-monarch-now: #ef4444;
+
+  --fc-monarch-selected: var(--accent);
+  --fc-monarch-selected-foreground: var(--accent-foreground);
+  --fc-monarch-outline: var(--ring);
+
+  --fc-monarch-popover: var(--popover);
+  --fc-monarch-popover-foreground: var(--popover-foreground);
+
+  --fc-monarch-background: var(--background);
+  --fc-monarch-foreground: var(--foreground);
+  --fc-monarch-muted-foreground: var(--muted-foreground);
+  --fc-monarch-border: var(--border);
+  --fc-monarch-strong-border: color-mix(in oklab, var(--border) 60%, var(--foreground));
+}
