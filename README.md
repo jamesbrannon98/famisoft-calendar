@@ -51,4 +51,4 @@ cd web && npm run dev      # terminal 2: open http://localhost:5173
 $env:GOOS="linux"; $env:GOARCH="arm64"; go build -o bin/famisoft-calendar-linux-arm64 .; Remove-Item Env:GOOS, Env:GOARCH
 ```
 
-The server only listens on its own computer. Family devices reach it through `tailscale serve`, which adds HTTPS, at home and away (see `docs/PLAN.md`, Part 6).
+The server only listens on its own computer. Family devices reach it through `tailscale serve`.
