@@ -6,7 +6,7 @@ import (
 	"strconv"
 	"strings"
 
-	"famisoft-calendar/internal/repository"
+	"famisoft-web/internal/repository"
 )
 
 var plainDate = regexp.MustCompile(`^\d{4}-\d{2}-\d{2}$`)

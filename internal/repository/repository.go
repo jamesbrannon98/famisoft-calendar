@@ -11,7 +11,7 @@ import (
 
 	_ "modernc.org/sqlite" // pure-Go SQLite driver: no C compiler needed, cross-compiles to the Pi
 
-	"famisoft-calendar/internal/service"
+	"famisoft-web/internal/service"
 )
 
 //go:embed schema.sql

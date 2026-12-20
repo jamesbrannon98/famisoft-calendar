@@ -10,8 +10,8 @@ import (
 	"strings"
 	"time"
 
-	"famisoft-calendar/internal/auth"
-	"famisoft-calendar/internal/repository"
+	"famisoft-web/internal/auth"
+	"famisoft-web/internal/repository"
 )
 
 const sessionCookie = "__Host-session"

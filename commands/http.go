@@ -6,9 +6,9 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"famisoft-calendar/internal/handlers"
-	"famisoft-calendar/internal/resources"
-	"famisoft-calendar/internal/service"
+	"famisoft-web/internal/handlers"
+	"famisoft-web/internal/resources"
+	"famisoft-web/internal/service"
 )
 
 func NewHTTPCommand(service *service.Service) *cobra.Command {
@@ -38,7 +38,7 @@ func startHTTPServer(command *cobra.Command, service *service.Service) error {
 	}
 	if users == 0 {
 		if err := createAdmin(command, resources.Repository); errors.Is(err, io.EOF) {
-			return errors.New("there are no accounts yet: run `famisoft-calendar http` once in a terminal to create the admin's account")
+			return errors.New("there are no accounts yet: run `famisoft-web http` once in a terminal to create the admin's account")
 		} else if err != nil {
 			return err
 		}

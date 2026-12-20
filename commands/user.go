@@ -10,10 +10,10 @@ import (
 	"github.com/spf13/cobra"
 	"golang.org/x/term"
 
-	"famisoft-calendar/internal/auth"
-	"famisoft-calendar/internal/repository"
-	"famisoft-calendar/internal/resources"
-	"famisoft-calendar/internal/service"
+	"famisoft-web/internal/auth"
+	"famisoft-web/internal/repository"
+	"famisoft-web/internal/resources"
+	"famisoft-web/internal/service"
 )
 
 func NewUserCommand(service *service.Service) *cobra.Command {

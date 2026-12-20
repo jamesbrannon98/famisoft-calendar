@@ -1,6 +1,6 @@
 package main
 
-import "famisoft-calendar/commands"
+import "famisoft-web/commands"
 
 func main() {
 	commands.Execute()

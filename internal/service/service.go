@@ -3,7 +3,7 @@ package service
 import (
 	"log/slog"
 
-	"famisoft-calendar/internal/config"
+	"famisoft-web/internal/config"
 )
 
 type Service struct {
@@ -16,6 +16,6 @@ func NewService(config config.EnvironmentConfig, logger *slog.Logger) *Service {
 	return &Service{
 		Config: config,
 		Logger: logger,
-		Name: "famisoft-calendar",
+		Name: "famisoft-web",
 	}
 }

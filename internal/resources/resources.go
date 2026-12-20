@@ -3,8 +3,8 @@ package resources
 import (
 	"fmt"
 
-	"famisoft-calendar/internal/repository"
-	"famisoft-calendar/internal/service"
+	"famisoft-web/internal/repository"
+	"famisoft-web/internal/service"
 )
 
 type Resources struct {

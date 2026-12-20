@@ -3,7 +3,7 @@ import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 
-const apiTarget = process.env.FAMISOFT_CALENDAR_API ?? "http://localhost:8484";
+const apiTarget = process.env.FAMISOFT_WEB_API ?? "http://localhost:8484";
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],

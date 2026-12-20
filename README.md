@@ -1,4 +1,4 @@
-# famisoft-calendar
+# famisoft-web
 
 A family calendar for your family's own devices, reached over Tailscale. Everyone signs in with their own account.
 
@@ -11,16 +11,16 @@ A family calendar for your family's own devices, reached over Tailscale. Everyon
 
 ```sh
 cd web && npm install && npm run build && cd ..
-go build -o bin/famisoft-calendar.exe .
-./bin/famisoft-calendar.exe http
+go build -o bin/famisoft-web.exe .
+./bin/famisoft-web.exe http
 ```
 
 The web app is embedded in the binary, so rebuild the server after `npm run build`. At startup the server logs the addresses to open.
 
 | Environment variable | Default |
 |----------------------|---------|
-| `FAMISOFT_CALENDAR_ADDR` | `127.0.0.1:8484` |
-| `FAMISOFT_CALENDAR_DB` | `famisoft-calendar.db` |
+| `FAMISOFT_WEB_ADDR` | `127.0.0.1:8484` |
+| `FAMISOFT_WEB_DB` | `famisoft-web.db` |
 
 **After a schema change**, delete the `.db` file (and any `.db-wal` / `.db-shm` beside it). The server won't always notice an old database.
 
@@ -31,9 +31,9 @@ The first time the server starts, it asks in the terminal for the **admin's** ac
 For maintenance, on the computer running the server:
 
 ```sh
-famisoft-calendar user list
-famisoft-calendar user passwd <username>     # also signs them out everywhere
-famisoft-calendar user remove <username>     # their events stay
+famisoft-web user list
+famisoft-web user passwd <username>     # also signs them out everywhere
+famisoft-web user remove <username>     # their events stay
 ```
 
 Passwords need at least 12 characters. The admin's account can't be removed.
@@ -48,7 +48,7 @@ cd web && npm run dev      # terminal 2: open http://localhost:5173
 ## Raspberry Pi build
 
 ```powershell
-$env:GOOS="linux"; $env:GOARCH="arm64"; go build -o bin/famisoft-calendar-linux-arm64 .; Remove-Item Env:GOOS, Env:GOARCH
+$env:GOOS="linux"; $env:GOARCH="arm64"; go build -o bin/famisoft-web-linux-arm64 .; Remove-Item Env:GOOS, Env:GOARCH
 ```
 
 The server only listens on its own computer. Family devices reach it through `tailscale serve`.

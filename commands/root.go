@@ -7,8 +7,8 @@ import (
 	"github.com/caarlos0/env/v11"
 	"github.com/spf13/cobra"
 
-	"famisoft-calendar/internal/config"
-	"famisoft-calendar/internal/service"
+	"famisoft-web/internal/config"
+	"famisoft-web/internal/service"
 )
 
 func Execute() {

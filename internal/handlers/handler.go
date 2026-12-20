@@ -11,9 +11,9 @@ import (
 	"net/http"
 	"strings"
 
-	"famisoft-calendar/internal/auth"
-	"famisoft-calendar/internal/health"
-	"famisoft-calendar/internal/repository"
+	"famisoft-web/internal/auth"
+	"famisoft-web/internal/health"
+	"famisoft-web/internal/repository"
 )
 
 type server struct {

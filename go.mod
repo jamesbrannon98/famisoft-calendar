@@ -1,4 +1,4 @@
-module famisoft-calendar
+module famisoft-web
 
 go 1.26.6
 

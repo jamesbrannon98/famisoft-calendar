@@ -5,7 +5,7 @@ import (
 	"log/slog"
 	"net/http"
 
-	"famisoft-calendar/internal/repository"
+	"famisoft-web/internal/repository"
 )
 
 type response struct {

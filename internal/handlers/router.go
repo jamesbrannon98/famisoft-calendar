@@ -11,9 +11,9 @@ import (
 	"syscall"
 	"time"
 
-	"famisoft-calendar/internal/resources"
-	"famisoft-calendar/internal/service"
-	"famisoft-calendar/web"
+	"famisoft-web/internal/resources"
+	"famisoft-web/internal/service"
+	"famisoft-web/web"
 )
 
 var (

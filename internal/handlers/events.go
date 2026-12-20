@@ -6,7 +6,7 @@ import (
 	"strconv"
 	"strings"
 
-	"famisoft-calendar/internal/repository"
+	"famisoft-web/internal/repository"
 )
 
 const maxBodyBytes = 64 << 10
