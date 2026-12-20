@@ -1,7 +1,6 @@
 package handlers
 
 import (
-	"errors"
 	"fmt"
 	"net/http"
 	"strconv"
@@ -93,17 +92,4 @@ func readEvent(w http.ResponseWriter, r *http.Request) (repository.EventFields, 
 	f.Title = strings.TrimSpace(f.Title)
 	f.Location = strings.TrimSpace(f.Location)
 	return f, true
-}
-
-func (s *server) repositoryError(w http.ResponseWriter, err error) {
-	if errors.Is(err, repository.ErrNotFound) {
-		writeError(w, http.StatusNotFound, err.Error())
-		return
-	}
-	s.internalError(w, err)
-}
-
-func (s *server) internalError(w http.ResponseWriter, err error) {
-	s.log.Error("request failed", "err", err)
-	writeError(w, http.StatusInternalServerError, "internal error")
 }

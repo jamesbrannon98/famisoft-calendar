@@ -165,3 +165,47 @@ export function fieldsOf(event: CalendarEvent): EventFields {
   } = event;
   return fields;
 }
+
+export const taskStatuses = ["toDo", "inProgress", "done"] as const;
+export type TaskStatus = (typeof taskStatuses)[number];
+
+export interface Task {
+  id: number;
+  title: string;
+  notes: string;
+  dueDate: string;
+  status: TaskStatus;
+  sortOrder: number;
+  completedAt?: string;
+  createdBy?: string;
+  updatedBy?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type TaskFields = Pick<Task, "title" | "notes" | "dueDate">;
+
+export async function listTasks(): Promise<Task[]> {
+  const { tasks } = await request<{ tasks: Task[] }>("GET", "/api/tasks");
+  return tasks;
+}
+
+export function createTask(fields: TaskFields, status: TaskStatus): Promise<Task> {
+  return request<Task>("POST", "/api/tasks", { ...fields, status });
+}
+
+export function updateTask(id: number, fields: TaskFields): Promise<Task> {
+  return request<Task>("PUT", `/api/tasks/${id}`, fields);
+}
+
+export function moveTask(id: number, status: TaskStatus, order: number[]): Promise<Task> {
+  return request<Task>("POST", `/api/tasks/${id}/move`, { status, order });
+}
+
+export function deleteTask(id: number): Promise<void> {
+  return request<void>("DELETE", `/api/tasks/${id}`);
+}
+
+export function clearDoneTasks(): Promise<void> {
+  return request<void>("DELETE", "/api/tasks/done");
+}

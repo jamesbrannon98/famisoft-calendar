@@ -40,7 +40,7 @@ import {
   utcToDate,
   type EventTimes,
 } from "@/lib/times";
-import { UserMenu } from "@/app/UserMenu";
+import { UserMenu, type PageLinks } from "@/app/UserMenu";
 import { useColorScheme } from "@/lib/useColorScheme";
 import { type Anchor, elementAnchor, pointAnchor, untitled } from "./anchors";
 import { EventDetailsPopover, QuickCreatePopover } from "./CalendarPopovers";
@@ -104,11 +104,12 @@ type Problem = { kind: "load" | "save"; message: string };
 
 interface CalendarPageProps {
   user: User;
+  pages: PageLinks;
   onSignOut: () => void;
   onFamilyCode: () => void;
 }
 
-export default function CalendarPage({ user, onSignOut, onFamilyCode }: CalendarPageProps) {
+export default function CalendarPage({ user, pages, onSignOut, onFamilyCode }: CalendarPageProps) {
   const [initial] = useState(readAddress);
   const controller = useCalendarController();
   const calendarRef = useRef<CalendarRef>(null);
@@ -255,6 +256,7 @@ export default function CalendarPage({ user, onSignOut, onFamilyCode }: Calendar
           </Button>
           <UserMenu
             user={user}
+            pages={pages}
             onFamilyCode={onFamilyCode}
             onSignOut={onSignOut}
             className="rounded-full md:hidden"

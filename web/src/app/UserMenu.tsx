@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { KeyRound, LogOut } from "lucide-react";
+import { CalendarDays, KeyRound, ListTodo, LogOut } from "lucide-react";
 import type { User } from "@/api/client";
 import {
   DropdownMenu,
@@ -10,11 +10,18 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
+import type { Page } from "./pages";
+
+export interface PageLinks {
+  current: Page;
+  onNavigate: (page: Page) => void;
+}
 
 interface UserMenuProps {
   user: User;
   onFamilyCode: () => void;
   onSignOut: () => void;
+  pages?: PageLinks;
   children?: ReactNode;
   className?: string;
   side?: "bottom" | "right";
@@ -24,6 +31,7 @@ export function UserMenu({
   user,
   onFamilyCode,
   onSignOut,
+  pages,
   children,
   className,
   side = "bottom",
@@ -43,6 +51,25 @@ export function UserMenu({
       </DropdownMenuTrigger>
       <DropdownMenuContent side={side} align="start">
         <DropdownMenuLabel>Signed in as {user.username}</DropdownMenuLabel>
+        {pages && (
+          <>
+            <DropdownMenuItem
+              disabled={pages.current === "calendar"}
+              onSelect={() => pages.onNavigate("calendar")}
+            >
+              <CalendarDays />
+              Calendar
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              disabled={pages.current === "tasks"}
+              onSelect={() => pages.onNavigate("tasks")}
+            >
+              <ListTodo />
+              Tasks
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+          </>
+        )}
         {user.isAdmin && (
           <DropdownMenuItem onSelect={onFamilyCode}>
             <KeyRound />

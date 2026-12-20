@@ -30,6 +30,13 @@ type RepositoryInterface interface {
 	UpdateEvent(ctx context.Context, id int64, f EventFields, userID int64) (Event, error)
 	DeleteEvent(ctx context.Context, id int64) error
 
+	ListTasks(ctx context.Context) ([]Task, error)
+	CreateTask(ctx context.Context, f TaskFields, status string, userID int64) (Task, error)
+	UpdateTask(ctx context.Context, id int64, f TaskFields, userID int64) (Task, error)
+	MoveTask(ctx context.Context, id int64, status string, order []int64, userID int64) (Task, error)
+	DeleteTask(ctx context.Context, id int64) error
+	DeleteDoneTasks(ctx context.Context) (int64, error)
+
 	CreateUser(ctx context.Context, username, passwordHash string, isAdmin bool) (User, error)
 	GetUserByUsername(ctx context.Context, username string) (User, string, error)
 	CountUsers(ctx context.Context) (int, error)

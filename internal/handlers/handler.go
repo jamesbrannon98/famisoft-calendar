@@ -44,6 +44,12 @@ func New(repository repository.RepositoryInterface, ui fs.FS, log *slog.Logger) 
 	mux.HandleFunc("GET /api/events/{id}", s.requireUser(s.getEvent))
 	mux.HandleFunc("PUT /api/events/{id}", s.requireUser(s.updateEvent))
 	mux.HandleFunc("DELETE /api/events/{id}", s.requireUser(s.deleteEvent))
+	mux.HandleFunc("GET /api/tasks", s.requireUser(s.listTasks))
+	mux.HandleFunc("POST /api/tasks", s.requireUser(s.createTask))
+	mux.HandleFunc("DELETE /api/tasks/done", s.requireUser(s.clearDoneTasks))
+	mux.HandleFunc("PUT /api/tasks/{id}", s.requireUser(s.updateTask))
+	mux.HandleFunc("POST /api/tasks/{id}/move", s.requireUser(s.moveTask))
+	mux.HandleFunc("DELETE /api/tasks/{id}", s.requireUser(s.deleteTask))
 	mux.Handle("/", fallback(newStaticHandler(ui, log)))
 
 	crossOrigin := http.NewCrossOriginProtection()
@@ -68,6 +74,19 @@ func securityHeaders(next http.Handler) http.Handler {
 		}
 		next.ServeHTTP(w, r)
 	})
+}
+
+func (s *server) repositoryError(w http.ResponseWriter, err error) {
+	if errors.Is(err, repository.ErrNotFound) || errors.Is(err, repository.ErrTaskNotFound) {
+		writeError(w, http.StatusNotFound, err.Error())
+		return
+	}
+	s.internalError(w, err)
+}
+
+func (s *server) internalError(w http.ResponseWriter, err error) {
+	s.log.Error("request failed", "err", err)
+	writeError(w, http.StatusInternalServerError, "internal error")
 }
 
 func fallback(static http.Handler) http.Handler {

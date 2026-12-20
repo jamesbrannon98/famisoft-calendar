@@ -1,11 +1,14 @@
 import type { LucideIcon } from "lucide-react";
-import { CalendarDays, PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import { CalendarDays, ListTodo, PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import type { User } from "@/api/client";
 import { cn } from "@/lib/utils";
+import type { Page } from "./pages";
 import { UserMenu } from "./UserMenu";
 
 interface SidebarProps {
   user: User;
+  page: Page;
+  onNavigate: (page: Page) => void;
   collapsed: boolean;
   onToggleCollapsed: () => void;
   onFamilyCode: () => void;
@@ -14,6 +17,8 @@ interface SidebarProps {
 
 export function Sidebar({
   user,
+  page,
+  onNavigate,
   collapsed,
   onToggleCollapsed,
   onFamilyCode,
@@ -45,7 +50,20 @@ export function Sidebar({
       </div>
 
       <nav aria-label="Main" className="flex flex-1 flex-col gap-1 pt-3">
-        <SidebarRow icon={CalendarDays} label="Calendar" collapsed={collapsed} active />
+        <SidebarRow
+          icon={CalendarDays}
+          label="Calendar"
+          collapsed={collapsed}
+          active={page === "calendar"}
+          onClick={() => onNavigate("calendar")}
+        />
+        <SidebarRow
+          icon={ListTodo}
+          label="Tasks"
+          collapsed={collapsed}
+          active={page === "tasks"}
+          onClick={() => onNavigate("tasks")}
+        />
       </nav>
 
       <div className="flex flex-col gap-1 border-t border-sidebar-border py-3">

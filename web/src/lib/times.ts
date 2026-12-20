@@ -36,7 +36,9 @@ export function addDays(date: string, days: number): string {
 }
 
 export function toUtc(date: Date): string {
-  return Temporal.Instant.fromEpochMilliseconds(date.getTime()).toString({ smallestUnit: "second" });
+  return Temporal.Instant.fromEpochMilliseconds(date.getTime()).toString({
+    smallestUnit: "second",
+  });
 }
 
 export function dateToUtc(date: string): string {
@@ -218,4 +220,15 @@ export function formatTimes(times: EventTimes): string {
     return `${dayFormat.format(start)} · ${timeFormat.formatRange(start, end)}`;
   }
   return dateTimeFormat.formatRange(start, end);
+}
+
+const shortDate = new Intl.DateTimeFormat(undefined, {
+  month: "short",
+  day: "numeric",
+  year: "numeric",
+});
+
+export function formatPlainDate(date: string): string {
+  const [year, month, day] = date.split("-").map(Number);
+  return shortDate.format(new Date(year, month - 1, day));
 }

@@ -1,10 +1,13 @@
-import { useCallback, useEffect, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useState } from "react";
 import { errorMessage, getMe, logout, onSignedOut, type User } from "@/api/client";
+import { usePage } from "@/app/pages";
 import { Sidebar } from "@/app/Sidebar";
 import CalendarPage from "@/calendar/CalendarPage";
 import { FamilyCodeDialog } from "@/calendar/FamilyCodeDialog";
 import { Button } from "@/components/ui/button";
 import { SignInPage } from "@/SignInPage";
+
+const TasksPage = lazy(() => import("@/tasks/TasksPage"));
 
 type Session =
   | { kind: "checking" }
@@ -16,6 +19,7 @@ export default function App() {
   const [session, setSession] = useState<Session>({ kind: "checking" });
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [familyCodeOpen, setFamilyCodeOpen] = useState(false);
+  const [page, navigate] = usePage();
 
   const check = useCallback(() => {
     getMe().then(
@@ -59,17 +63,31 @@ export default function App() {
         <div className="flex h-full overflow-hidden">
           <Sidebar
             user={session.user}
+            page={page}
+            onNavigate={navigate}
             collapsed={sidebarCollapsed}
             onToggleCollapsed={() => setSidebarCollapsed((c) => !c)}
             onFamilyCode={() => setFamilyCodeOpen(true)}
             onSignOut={signOut}
           />
           <main className="min-w-0 flex-1">
-            <CalendarPage
-              user={session.user}
-              onSignOut={signOut}
-              onFamilyCode={() => setFamilyCodeOpen(true)}
-            />
+            {page === "tasks" ? (
+              <Suspense fallback={null}>
+                <TasksPage
+                  user={session.user}
+                  pages={{ current: page, onNavigate: navigate }}
+                  onSignOut={signOut}
+                  onFamilyCode={() => setFamilyCodeOpen(true)}
+                />
+              </Suspense>
+            ) : (
+              <CalendarPage
+                user={session.user}
+                pages={{ current: page, onNavigate: navigate }}
+                onSignOut={signOut}
+                onFamilyCode={() => setFamilyCodeOpen(true)}
+              />
+            )}
           </main>
           {session.user.isAdmin && (
             <FamilyCodeDialog open={familyCodeOpen} onOpenChange={setFamilyCodeOpen} />

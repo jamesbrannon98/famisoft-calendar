@@ -41,3 +41,20 @@ CREATE TABLE events (
 ) STRICT;
 
 CREATE INDEX events_start_end ON events (start_at, end_at);
+
+CREATE TABLE tasks (
+  id            INTEGER PRIMARY KEY AUTOINCREMENT,
+  title         TEXT    NOT NULL,
+  notes         TEXT    NOT NULL DEFAULT '',
+  due_date      TEXT    NOT NULL DEFAULT '',
+  status  TEXT    NOT NULL CHECK (status IN ('toDo', 'inProgress', 'done')),
+  sort_order    INTEGER NOT NULL,
+  completed_at  TEXT    NOT NULL DEFAULT '',
+  created_by    INTEGER REFERENCES users (id) ON DELETE SET NULL,
+  updated_by    INTEGER REFERENCES users (id) ON DELETE SET NULL,
+  created_at    TEXT    NOT NULL,
+  updated_at    TEXT    NOT NULL,
+  CHECK (title <> '')
+) STRICT;
+
+CREATE INDEX tasks_status_order ON tasks (status, sort_order);
